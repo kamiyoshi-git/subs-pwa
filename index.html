@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>サブスク管理</title>
+<meta name="description" content="サブスクの料金と請求日を管理するアプリ。データはこの端末の中だけに保存されます。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffe3dc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1512" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="サブスク管理">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:'Libre Franklin';src:url(libre-franklin.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--bg:#ffe3dc;--ink:#1a1817;--soft:#5e4b46;--line:#d9b3a8;--teal:#0d7680;--claret:#990f3d;--paper:#fff5f1;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1512;--ink:#f8e9e3;--soft:#c4aca4;--line:#4d3b35;--teal:#5cc0c8;--claret:#ff8bac;--paper:#2a201c;--on:#1c1512}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+header,main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-right)) 20px max(4vw,16px,env(safe-area-inset-left))}
+header{padding-top:calc(20px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:0}
+h1{font-size:18px;margin:0}
+h2{font-size:21px;line-height:1.3;margin:0 0 12px;font-weight:800}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:none;border-radius:4px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.main{background:var(--teal);border-color:var(--teal);color:var(--on);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--claret);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--paper)}
+.head{font-size:clamp(32px,5.4vw,52px);line-height:1.15;font-weight:800;letter-spacing:-.01em;margin:4px 0 10px}
+.head span{display:inline-block}
+#sub{color:var(--soft);max-width:46em}
+#chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(4px,1vw,14px);margin:24px 0 40px;border-bottom:2px solid var(--ink)}
+#chart div{display:flex;flex-direction:column;justify-content:flex-end;height:clamp(200px,28vw,300px);text-align:center;font-size:13px}
+#chart b{font-weight:600;white-space:nowrap}
+#chart i{display:block;background:var(--teal);margin-top:4px}
+#chart .top i{background:var(--claret)}#chart .top b{color:var(--claret)}
+#chart small{font-size:13px;padding:4px 0;order:3;background:var(--bg);white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-bottom:44px}
+ul{list-style:none;margin:0;padding:0}
+#soon li{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+#soon .near{color:var(--claret);font-weight:600}
+#cats li{padding:7px 0}
+#cats p{display:flex;justify-content:space-between;gap:12px}
+#cats i{display:block;height:12px;background:var(--teal);margin-top:3px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;margin-bottom:12px}
+#list li{display:grid;grid-template-columns:minmax(0,1fr) 8.5em 9em auto;gap:6px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+#list strong{display:block;font-size:17px;overflow-wrap:anywhere}
+#list small,.note{font-size:14px;color:var(--soft)}
+#list small{display:block}
+#list .amt{text-align:right;font-weight:600}
+#list .off{opacity:.65}
+#list .act{display:flex;gap:8px}
+em{font-style:normal;font-size:13px;font-weight:600;color:var(--claret);margin-left:8px;white-space:nowrap}
+button[aria-pressed=true]{background:var(--claret);border-color:var(--claret);color:var(--on)}
+#saving{background:var(--claret);color:var(--on);padding:12px 16px;margin-bottom:14px;font-weight:600}
+footer{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;border-top:2px solid var(--ink);margin-top:8px;padding:18px 0 calc(40px + env(safe-area-inset-bottom))}
+footer label{display:flex;align-items:center;gap:8px}footer input{width:6.5em}
+#empty{padding:20px 0 60px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.chips button{background:var(--paper)}
+dialog{border:0;border-radius:6px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px}
+dialog::backdrop{background:#0009}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+form label{font-size:14px;font-weight:600}form .wide{grid-column:1/-1}
+form .check{display:flex;gap:10px;align-items:center;min-height:44px}form .check input{width:22px;min-height:22px;accent-color:var(--teal)}
+.btns{display:flex;gap:10px;justify-content:flex-end}.btns #del{margin-right:auto;color:var(--claret)}
+#err{color:var(--claret);font-weight:600}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:4px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 24px);min-height:52px;z-index:5}
+#warn{background:var(--claret);color:var(--on);padding:calc(12px + env(safe-area-inset-top)) max(4vw,16px) 12px}#warn:not([hidden])+header{padding-top:20px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}
+#chart b{display:none}#chart .top b{display:block;overflow:visible;width:max-content;align-self:center}
+#list li{grid-template-columns:minmax(0,1fr) auto}#list .amt{grid-area:1/2}#list li>div:nth-child(2){grid-area:2/1}#list .act{grid-area:2/2}
+.bar{grid-template-columns:repeat(2,minmax(0,1fr))}.bar input{grid-column:1/-1}}
+@media(max-width:420px){#chart small span{display:none}}
+</style></head><body>
+<div id="warn" role="status" hidden></div>
+<header><h1>サブスク管理</h1><button id="add" class="main">追加する</button></header>
+<main>
+<section id="empty" hidden>
+<div class="head"><span>毎月の支払い、</span><span>まず1件から。</span></div>
+<p>サービスを選ぶと名前とカテゴリが入ります。料金と次の請求日を足せば登録完了です。</p>
+<div id="presets" class="chips"></div>
+<p class="note">以前のデータがある場合は、バックアップから戻せます。</p>
+<button class="restore" style="margin-top:10px">バックアップから復元</button></section>
+<div id="full" hidden>
+<div id="head2"></div><p id="sub"></p>
+<div id="chart" role="img" aria-label="今後12か月の請求額"></div>
+<div class="two"><section><h2>30日以内の支払い</h2><ul id="soon"></ul></section>
+<section><h2>カテゴリ別の月額</h2><ul id="cats"></ul></section></div>
+<h2>登録中のサブスク</h2>
+<p id="saving" hidden></p>
+<div class="bar"><input id="q" type="search" placeholder="名前・カテゴリ・支払い方法で検索" aria-label="検索">
+<select id="filter" aria-label="表示する状態"><option value="on">契約中</option><option value="review">解約候補</option><option value="off">解約済み</option><option value="all">すべて</option></select>
+<select id="sort" aria-label="並べ替え"><option value="date">請求日が近い順</option><option value="cost">高い順</option><option value="name">名前順</option></select></div>
+<ul id="list"></ul>
+<footer><label for="rate">1ドル= <input id="rate" type="number" min="1" step="0.01" inputmode="decimal"> 円で換算</label><button id="csv">一覧をCSVでコピー</button><button id="backup">バックアップを保存</button><button class="restore">バックアップから復元</button>
+<p class="note" style="width:100%">データはこの端末の中だけに保存されます。ときどきバックアップを保存してください。</p></footer>
+</div></main>
+<input id="file" type="file" accept=".json,application/json" aria-label="バックアップファイル" hidden>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><form id="form" novalidate>
+<label class="wide" for="name">サービス名<input id="name" maxlength="80" autocomplete="off"></label>
+<label for="amount">料金<input id="amount" type="number" min="0" step="any" inputmode="decimal"></label>
+<label for="cur">通貨<select id="cur"><option value="JPY">円</option><option value="USD">米ドル</option></select></label>
+<label for="cycle">支払い周期<select id="cycle"></select></label>
+<label for="date">次の請求日<input id="date" type="date"></label>
+<label for="cat">カテゴリ<select id="cat"></select></label>
+<label for="pay">支払い方法<input id="pay" list="pays" maxlength="60" placeholder="例: 楽天カード"><datalist id="pays"></datalist></label>
+<label class="wide" for="status">状態<select id="status"><option value="on">契約中</option><option value="review">解約候補</option><option value="off">解約済み</option></select></label>
+<label class="wide check" for="trial"><input id="trial" type="checkbox">無料トライアル中(上の請求日が最初の課金日)</label>
+<label class="wide" for="url">解約・管理ページのURL<input id="url" type="url" placeholder="https://"></label>
+<label class="wide" for="memo">メモ<textarea id="memo" rows="2" maxlength="500"></textarea></label>
+<p id="err" class="wide" role="alert" hidden></p>
+<div class="btns wide"><button type="button" id="del">削除</button><button type="button" id="cancel">やめる</button><button class="main" id="save">保存</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="undo">元に戻す</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CY={w1:'毎週',m1:'毎月',m2:'2か月ごと',m3:'3か月ごと',m6:'半年ごと',m12:'毎年',m24:'2年ごと'};
+const CATS=['動画','音楽','AI・仕事','ゲーム','ストレージ','買い物','学習・読書','通信','健康','その他'];
+const PRE=[['Netflix','動画'],['Amazonプライム','買い物'],['YouTube Premium','動画'],['Spotify','音楽'],['Apple Music','音楽'],['iCloud+','ストレージ'],['Google One','ストレージ'],['Disney+','動画'],['U-NEXT','動画'],['Claude','AI・仕事'],['ChatGPT','AI・仕事'],['Microsoft 365','AI・仕事'],['Adobe Creative Cloud','AI・仕事'],['Nintendo Switch Online','ゲーム'],['PlayStation Plus','ゲーム'],['Kindle Unlimited','学習・読書']];
+const F=['name','amount','cur','cycle','date','cat','pay','status','url','memo'];
+let items=[],rate=150,editing=null,undoFn=null,tm;
+const opts=(o)=>o.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');
+$('cycle').innerHTML=opts(Object.entries(CY));$('cat').innerHTML=opts(CATS.map(c=>[c,c]));
+$('presets').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${esc(p[0])}</button>`).join('')+'<button data-p="-1">そのほかのサービス</button>';
+
+// 日付はすべて端末の現地日付で扱う
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const parse=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const cyc=x=>CY[x.cycle]?x.cycle:'m1';
+const nth=(a,c,k)=>{const n=+c.slice(1)*k;if(c[0]==='w')return new Date(a.getFullYear(),a.getMonth(),a.getDate()+7*n);
+ const last=new Date(a.getFullYear(),a.getMonth()+n+1,0).getDate();return new Date(a.getFullYear(),a.getMonth()+n,Math.min(a.getDate(),last))};
+const between=(x,from,to)=>{const a=parse(x.date),r=[];if(!a)return r;const c=cyc(x),step=c[0]==='w'?7:31*+c.slice(1);
+ let k=Math.max(0,Math.floor((from-a)/864e5/step)-1),d;while((d=nth(a,c,k))<to){if(d>=from)r.push(d);k++}return r};
+const next=x=>{const t=today();return between(x,t,new Date(Math.max(t,parse(x.date)||t)+864e5*800))[0]||null};
+const yen=x=>(+x.amount||0)*(x.cur==='USD'?rate:1);
+const monthly=x=>{const c=cyc(x);return c[0]==='w'?yen(x)*365.25/84:yen(x)/+c.slice(1)};
+const Y=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const price=x=>x.cur==='USD'?'$'+(+x.amount).toLocaleString('en-US',{maximumFractionDigits:2}):Y(x.amount);
+const days=d=>Math.round((d-today())/864e5);
+const md=d=>`${d.getMonth()+1}/${d.getDate()}(${'日月火水木金土'[d.getDay()]})`;
+const when=d=>{const n=days(d);return n===0?'今日':n===1?'明日':`あと${n}日`};
+const isTrial=x=>x.trial&&parse(x.date)>today();
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+
+function draw(){
+ $('empty').hidden=items.length>0;$('full').hidden=!items.length;
+ if(!items.length)return;
+ const act=items.filter(x=>x.status!=='off'),t=today(),mon=sum(act,monthly);
+ const ms=Array.from({length:12},(_,i)=>{const a=new Date(t.getFullYear(),t.getMonth()+i,1),b=new Date(t.getFullYear(),t.getMonth()+i+1,1);
+  const hit=act.map(x=>({x,v:between(x,i?a:t,b).length*yen(x)})).filter(h=>h.v>0).sort((p,q)=>q.v-p.v);return{m:a.getMonth()+1,v:sum(hit,h=>h.v),hit}});
+ const max=Math.max(...ms.map(m=>m.v)),top=ms.findIndex(m=>m.v===max);
+ $('head2').innerHTML=`<div class="head"><span>月平均${Y(mon)}、</span><span>年間${Y(mon*12)}</span></div>`;
+ $('sub').textContent=act.length?`契約中${act.length}件。今月これから払うのは${Y(ms[0].v)}。`+(max>0&&max>mon*1.15?`いちばん重いのは${ms[top].m}月の${Y(max)}で、最も大きいのは${ms[top].hit[0].x.name}(${Y(ms[top].hit[0].v)})。`:''):'契約中のサブスクはありません。';
+ $('chart').innerHTML=ms.map((m,i)=>`<div class="${i===top&&max?'top':''}" title="${m.m}月 ${Y(m.v)}"><small>${m.m}<span>月</span></small><b>${Y(m.v)}</b><i style="height:${max?m.v/max*82:0}%"></i></div>`).join('');
+ const soon=act.flatMap(x=>between(x,t,new Date(t.getFullYear(),t.getMonth(),t.getDate()+31)).map(d=>({x,d}))).sort((a,b)=>a.d-b.d);
+ $('soon').innerHTML=soon.map(({x,d})=>`<li><span class="${days(d)<=7?'near':''}">${md(d)}<br>${when(d)}</span><span>${esc(x.name)}${isTrial(x)&&+d===+parse(x.date)?'<em>無料期間が終了</em>':''}</span><b>${Y(yen(x))}</b></li>`).join('')||'<li style="display:block">30日以内の支払いはありません。</li>';
+ const by={};act.forEach(x=>by[x.cat]=(by[x.cat]||0)+monthly(x));const cs=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+ $('cats').innerHTML=cs.map(([c,v])=>`<li><p><span>${esc(c)}</span><b>${Y(v)}</b></p><i style="width:${cs[0][1]?v/cs[0][1]*100:0}%"></i></li>`).join('');
+ const rv=act.filter(x=>x.status==='review');$('saving').hidden=!rv.length;
+ $('saving').textContent=`解約候補の${rv.length}件をやめると、年間${Y(sum(rv,monthly)*12)}の節約`;
+ $('pays').innerHTML=[...new Set(items.map(x=>x.pay).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+ if(document.activeElement!==$('rate'))$('rate').value=rate;
+ list();
+}
+function list(){
+ const q=$('q').value.trim().toLowerCase(),f=$('filter').value,s=$('sort').value;
+ const r=items.filter(x=>(f==='all'||(f==='on'?x.status!=='off':x.status===f))&&[x.name,x.cat,x.pay,x.memo].join(' ').toLowerCase().includes(q));
+ r.sort((a,b)=>s==='cost'?monthly(b)-monthly(a):s==='name'?a.name.localeCompare(b.name,'ja'):(next(a)||9e15)-(next(b)||9e15));
+ $('list').innerHTML=r.map(x=>{const off=x.status==='off',n=next(x),link=/^https:\/\//i.test(x.url||'');
+  return`<li class="${off?'off':''}"><div><strong>${esc(x.name)}${off?'<em>解約済み</em>':isTrial(x)?'<em>トライアル中</em>':''}</strong><small>${esc([x.cat,x.pay].filter(Boolean).join('・'))}${link?` <a href="${esc(x.url)}" target="_blank" rel="noopener" style="color:var(--teal)">管理ページ</a>`:''}</small>${x.memo?`<small>${esc(x.memo)}</small>`:''}</div>
+  <div>${off||!n?'':md(n)+`<small>${when(n)}</small>`}</div><div class="amt">${esc(price(x))}<small>${CY[cyc(x)]}${x.cycle!=='m1'||x.cur==='USD'?`・月${Y(monthly(x))}`:''}</small></div>
+  <div class="act">${off?'':`<button data-r="${esc(x.id)}" aria-pressed="${x.status==='review'}">解約候補</button>`}<button data-e="${esc(x.id)}" aria-label="${esc(x.name)}を編集">編集</button></div></li>`}).join('')||'<li style="display:block">条件に合うサブスクはありません。</li>';
+}
+// 保存先は端末内(localStorage)。別タブの変更を消さないよう、書く直前に読み直す
+const KEY='subsc-kanri:v1';
+const norm=x=>{if(!x||typeof x!=='object')return null;const s=(k,n)=>typeof x[k]==='string'?x[k].slice(0,n):'',has=(o,v,d)=>o.includes(v)?v:d;
+ const name=s('name',80).trim(),amount=Number(x.amount);if(!name||!Number.isFinite(amount)||amount<0||!parse(x.date))return null;
+ return{id:/^[\w-]{1,40}$/.test(x.id)?x.id:newId(),name,amount,cur:has(['JPY','USD'],x.cur,'JPY'),cycle:has(Object.keys(CY),x.cycle,'m1'),date:x.date,cat:has(CATS,x.cat,'その他'),pay:s('pay',60),status:has(['on','review','off'],x.status,'on'),url:s('url',2000),memo:s('memo',500),trial:x.trial===true}};
+const newId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const load=()=>{const t=localStorage.getItem(KEY);if(!t)return{items:[],rate:150};const d=JSON.parse(t);if(!Array.isArray(d?.items))throw Error('format');return{items:d.items.map(norm).filter(Boolean),rate:d.rate>0?+d.rate:150}};
+const commit=fn=>{const d=fn(load());localStorage.setItem(KEY,JSON.stringify(d));items=d.items;rate=d.rate;draw()};
+const put=x=>commit(d=>({...d,items:[...d.items.filter(y=>y.id!==x.id),x]}));
+const drop=id=>commit(d=>({...d,items:d.items.filter(y=>y.id!==id)}));
+const refresh=()=>{try{const d=load();items=d.items;rate=d.rate;warn('')}catch{warn('保存データを読み込めません。ブラウザの設定でデータの保存が許可されているか確認してください。')}draw()};
+function toast(m,fn){$('tt').textContent=m;undoFn=fn||null;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,fn?8000:4000)}
+const fail=()=>toast('保存できませんでした。端末の空き容量と、ブラウザの保存設定を確認してください。');
+function open(x,id){
+ editing=id||null;$('dt').textContent=id?'サブスクを編集':'サブスクを追加';$('del').hidden=!id;$('err').hidden=true;
+ const v={name:'',amount:'',cur:'JPY',cycle:'m1',date:'',cat:'その他',pay:'',status:'on',url:'',memo:'',...x};
+ F.forEach(k=>$(k).value=v[k]);$('trial').checked=!!v.trial;$('dlg').showModal();$(v.name?'amount':'name').focus();
+}
+const read=()=>({...Object.fromEntries(F.map(k=>[k,$(k).value.trim()])),trial:$('trial').checked});
+$('add').onclick=()=>open({});$('cancel').onclick=()=>$('dlg').close();
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b){const p=PRE[b.dataset.p];open(p?{name:p[0],cat:p[1]}:{})}};
+$('form').onsubmit=e=>{e.preventDefault();const v=read(),bad=(m,i)=>{$('err').textContent=m;$('err').hidden=false;$(i).focus()};
+ if(!v.name)return bad('サービス名を入れてください。','name');
+ if(v.amount===''||!(+v.amount>=0))return bad('料金を0以上の数字で入れてください。','amount');
+ if(!parse(v.date))return bad('次の請求日を選んでください。','date');
+ if(v.url&&!/^https:\/\//i.test(v.url))return bad('URLは https:// から入れてください。','url');
+ v.amount=+v.amount;
+ try{put({...v,id:editing||newId()});navigator.storage?.persist?.().catch(()=>{});$('dlg').close();toast(v.name+'を保存しました')}
+ catch{bad('保存できませんでした。端末の空き容量と、ブラウザの保存設定を確認してください。','save')}};
+$('del').onclick=()=>{const x=items.find(y=>y.id===editing);if(!x)return;try{drop(x.id);$('dlg').close();toast(x.name+'を削除しました',()=>put(x))}catch{$('err').textContent='削除できませんでした。もう一度お試しください。';$('err').hidden=false}};
+$('undo').onclick=()=>{const f=undoFn;$('toast').hidden=true;try{f?.()}catch{fail()}};
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=items.find(y=>y.id===(b.dataset.e||b.dataset.r));if(!x)return;
+ if(b.dataset.e){const n=next(x);return open({...x,trial:isTrial(x),date:n&&x.status!=='off'&&!keepsDay(x,n)?x.date:n&&x.status!=='off'?iso(n):x.date},x.id)}
+ try{put({...x,status:x.status==='review'?'on':'review'})}catch{fail()}};
+// 31日払いなど月末に丸められた日は、元の基準日を保つ
+const keepsDay=(x,n)=>cyc(x)[0]==='w'||parse(x.date).getDate()===n.getDate();
+$('q').oninput=$('filter').onchange=$('sort').onchange=list;
+$('rate').onchange=()=>{const v=+$('rate').value;if(!(v>0)){$('rate').value=rate;return}try{commit(d=>({...d,rate:v}))}catch{$('rate').value=rate;fail()}};
+$('csv').onclick=async()=>{const c=s=>'"'+String(s??'').replace(/"/g,'""')+'"',st={on:'契約中',review:'解約候補',off:'解約済み'};
+ const t=[['サービス名','料金','通貨','周期','次の請求日','カテゴリ','支払い方法','状態','月額換算(円)','URL','メモ'],...items.map(x=>[x.name,x.amount,x.cur,CY[cyc(x)],x.status!=='off'&&next(x)?iso(next(x)):'',x.cat,x.pay,st[x.status],Math.round(monthly(x)),x.url,x.memo])].map(r=>r.map(c).join(',')).join('\n');
+ try{await navigator.clipboard.writeText(t);toast('CSVをコピーしました')}catch{toast('コピーできませんでした')}};
+const warn=m=>{$('warn').textContent=m;$('warn').hidden=!m};
+$('backup').onclick=async()=>{const name=`サブスク管理-${iso(new Date())}.json`,f=new File([JSON.stringify({app:'subsc-kanri',version:1,items,rate},null,1)],name,{type:'application/json'});
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+document.querySelectorAll('.restore').forEach(b=>b.onclick=()=>$('file').click());
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;let d;
+ try{d=JSON.parse(await f.text());if(d?.app!=='subsc-kanri'||!Array.isArray(d.items))throw 0}catch{$('file').value='';return toast('このファイルは復元に使えません。バックアップで保存したファイルを選んでください。')}
+ $('file').value='';const old={items,rate},a=[...new Map(d.items.map(norm).filter(Boolean).map(x=>[x.id,x])).values()],bad=d.items.length-a.length;
+ try{commit(()=>({items:a,rate:d.rate>0?+d.rate:150}));toast(`${a.length}件を復元しました`+(bad?`(読めない${bad}件を除く)`:''),()=>commit(()=>old))}catch{fail()}};
+addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});
+// 開いたまま日付が変わっても、戻ってきたときに請求日を計算し直す
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+refresh();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
