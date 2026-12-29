@@ -1,18 +1,29 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8">
+<html lang="ja" data-color="pink"><head><meta charset="utf-8">
 <title>サブスク管理</title>
 <meta name="description" content="サブスクの料金と請求日を管理するアプリ。データはこの端末の中だけに保存されます。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffe3dc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1c1512" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffe3dc">
 <meta name="apple-mobile-web-app-title" content="サブスク管理">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 @font-face{font-family:'Libre Franklin';src:url(libre-franklin.woff2) format('woff2');font-weight:100 900;font-display:swap}
-:root{color-scheme:light dark;--bg:#ffe3dc;--ink:#1a1817;--soft:#5e4b46;--line:#d9b3a8;--teal:#0d7680;--claret:#990f3d;--paper:#fff5f1;--on:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#1c1512;--ink:#f8e9e3;--soft:#c4aca4;--line:#4d3b35;--teal:#5cc0c8;--claret:#ff8bac;--paper:#2a201c;--on:#1c1512}}
+:root{color-scheme:light}:root[data-dark]{color-scheme:dark}
+/* 配色。[data-dark]が付くとダーク版になる */
+[data-color=pink]{--bg:#ffe3dc;--ink:#1a1817;--soft:#5e4b46;--line:#d9b3a8;--teal:#0b6f79;--claret:#990f3d;--paper:#fff5f1;--on:#ffffff}
+[data-dark][data-color=pink],[data-dark] [data-color=pink]{--bg:#1c1512;--ink:#f8e9e3;--soft:#c4aca4;--line:#4d3b35;--teal:#5cc0c8;--claret:#ff8bac;--paper:#2a201c;--on:#1c1512}
+[data-color=mono]{--bg:#ffffff;--ink:#161616;--soft:#5c5c5c;--line:#d4d4d4;--teal:#1f1f1f;--claret:#c2183c;--paper:#f5f5f5;--on:#ffffff}
+[data-dark][data-color=mono],[data-dark] [data-color=mono]{--bg:#111111;--ink:#f2f2f2;--soft:#b0b0b0;--line:#3d3d3d;--teal:#e6e6e6;--claret:#ff8095;--paper:#1e1e1e;--on:#111111}
+[data-color=blue]{--bg:#dcebfa;--ink:#10202f;--soft:#45586a;--line:#a9c3dc;--teal:#12549b;--claret:#b3261e;--paper:#f3f8fd;--on:#ffffff}
+[data-dark][data-color=blue],[data-dark] [data-color=blue]{--bg:#0d1a28;--ink:#e6f0fa;--soft:#a5b8ca;--line:#34485c;--teal:#7db8f5;--claret:#ff9a8a;--paper:#17283a;--on:#0d1a28}
+[data-color=green]{--bg:#dff0dc;--ink:#14210f;--soft:#4a5c45;--line:#adc9a8;--teal:#23693a;--claret:#a8330f;--paper:#f4faf2;--on:#ffffff}
+[data-dark][data-color=green],[data-dark] [data-color=green]{--bg:#101b12;--ink:#e8f3e6;--soft:#a9bda6;--line:#38493a;--teal:#7fcf93;--claret:#ffa07a;--paper:#1b291d;--on:#101b12}
+[data-color=lavender]{--bg:#e9e2f7;--ink:#1d1729;--soft:#594f6b;--line:#c3b5dd;--teal:#5b3a9e;--claret:#a81f5c;--paper:#f7f4fd;--on:#ffffff}
+[data-dark][data-color=lavender],[data-dark] [data-color=lavender]{--bg:#181324;--ink:#f0eaf9;--soft:#b8adca;--line:#463c5a;--teal:#b79cf0;--claret:#ff8fb8;--paper:#241d34;--on:#181324}
+[data-color=yellow]{--bg:#ffedb0;--ink:#221c08;--soft:#5f5326;--line:#d9c272;--teal:#1f5a7a;--claret:#b02a12;--paper:#fff8e0;--on:#ffffff}
+[data-dark][data-color=yellow],[data-dark] [data-color=yellow]{--bg:#1d1807;--ink:#f8f0d4;--soft:#c4b88c;--line:#4d4424;--teal:#f0cc55;--claret:#ff9377;--paper:#2b2410;--on:#1d1807}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
@@ -60,6 +71,15 @@ footer label{display:flex;align-items:center;gap:8px}footer input{width:6.5em}
 #empty{padding:20px 0 60px}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
 .chips button{background:var(--paper)}
+header div{display:flex;gap:10px}
+fieldset{border:0;padding:0;margin:0 0 20px}legend{font-size:14px;font-weight:600;padding:0;margin-bottom:8px}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pick label{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;min-height:48px;padding:8px 4px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);font-size:15px;cursor:pointer}
+.pick input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+.pick label:has(:checked){outline:3px solid var(--teal);outline-offset:-1px;font-weight:600}
+.pick label:has(:focus-visible){outline:3px solid var(--claret);outline-offset:2px}
+.pick label[data-color]{background:var(--bg)}
+.pick span{display:flex;align-items:flex-end;gap:4px;height:26px}.pick i{width:11px;height:14px;background:var(--teal)}.pick i:nth-child(2){height:26px;background:var(--claret)}.pick i:nth-child(3){height:18px}
 dialog{border:0;border-radius:6px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px}
 dialog::backdrop{background:#0009}
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -74,9 +94,18 @@ form .check{display:flex;gap:10px;align-items:center;min-height:44px}form .check
 #list li{grid-template-columns:minmax(0,1fr) auto}#list .amt{grid-area:1/2}#list li>div:nth-child(2){grid-area:2/1}#list .act{grid-area:2/2}
 .bar{grid-template-columns:repeat(2,minmax(0,1fr))}.bar input{grid-column:1/-1}}
 @media(max-width:420px){#chart small span{display:none}}
-</style></head><body>
+</style>
+<script>
+// 見た目の設定。描画前に反映して、開いた瞬間に色がちらつかないようにする
+const LOOK='subsc-kanri:look',MODES={auto:'自動',light:'ライト',dark:'ダーク'},COLORS={pink:'ピンク',mono:'白黒',blue:'ブルー',green:'グリーン',lavender:'パープル',yellow:'イエロー'};
+const night=matchMedia('(prefers-color-scheme: dark)');let look={mode:'auto',color:'pink'};
+function readLook(){let d;try{d=JSON.parse(localStorage.getItem(LOOK))}catch{}look={mode:Object.hasOwn(MODES,d?.mode)?d.mode:'auto',color:Object.hasOwn(COLORS,d?.color)?d.color:'pink'}}
+function showLook(){const e=document.documentElement;e.dataset.color=look.color;e.toggleAttribute('data-dark',look.mode==='dark'||look.mode==='auto'&&night.matches);
+ document.querySelector('meta[name=theme-color]').content=getComputedStyle(e).getPropertyValue('--bg').trim()}
+readLook();showLook();night.addEventListener('change',showLook);
+</script></head><body>
 <div id="warn" role="status" hidden></div>
-<header><h1>サブスク管理</h1><button id="add" class="main">追加する</button></header>
+<header><h1>サブスク管理</h1><div><button id="lookbtn">見た目</button><button id="add" class="main">追加する</button></div></header>
 <main>
 <section id="empty" hidden>
 <div class="head"><span>毎月の支払い、</span><span>まず1件から。</span></div>
@@ -114,6 +143,11 @@ form .check{display:flex;gap:10px;align-items:center;min-height:44px}form .check
 <p id="err" class="wide" role="alert" hidden></p>
 <div class="btns wide"><button type="button" id="del">削除</button><button type="button" id="cancel">やめる</button><button class="main" id="save">保存</button></div>
 </form></dialog>
+<dialog id="lookdlg" aria-labelledby="lt"><h2 id="lt">見た目</h2>
+<fieldset><legend>明るさ</legend><div id="modes" class="pick"></div></fieldset>
+<fieldset><legend>配色</legend><div id="colors" class="pick"></div></fieldset>
+<p class="note">「自動」は端末の設定に合わせます。この設定は端末ごとに保存されます。</p>
+<div class="btns" style="margin-top:16px"><button id="lookclose" class="main">閉じる</button></div></dialog>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="undo">元に戻す</button></div>
 <script>
 {
@@ -226,7 +260,12 @@ $('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;let d;
  try{d=JSON.parse(await f.text());if(d?.app!=='subsc-kanri'||!Array.isArray(d.items))throw 0}catch{$('file').value='';return toast('このファイルは復元に使えません。バックアップで保存したファイルを選んでください。')}
  $('file').value='';const old={items,rate},a=[...new Map(d.items.map(norm).filter(Boolean).map(x=>[x.id,x])).values()],bad=d.items.length-a.length;
  try{commit(()=>({items:a,rate:d.rate>0?+d.rate:150}));toast(`${a.length}件を復元しました`+(bad?`(読めない${bad}件を除く)`:''),()=>commit(()=>old))}catch{fail()}};
-addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});
+$('modes').innerHTML=Object.entries(MODES).map(([k,t])=>`<label><input type="radio" name="mode" value="${k}">${t}</label>`).join('');
+$('colors').innerHTML=Object.entries(COLORS).map(([k,t])=>`<label data-color="${k}"><input type="radio" name="color" value="${k}"><span aria-hidden="true"><i></i><i></i><i></i></span>${t}</label>`).join('');
+const markLook=()=>['mode','color'].forEach(n=>document.querySelector(`#lookdlg [name=${n}][value=${look[n]}]`).checked=true);
+$('lookbtn').onclick=()=>{markLook();$('lookdlg').showModal()};$('lookclose').onclick=()=>$('lookdlg').close();
+$('lookdlg').onchange=e=>{look={...look,[e.target.name]:e.target.value};showLook();try{localStorage.setItem(LOOK,JSON.stringify(look))}catch{toast('見た目の設定を保存できませんでした。')}};
+addEventListener('storage',e=>{if(e.key===LOOK||e.key===null){readLook();showLook();markLook()}if(e.key===KEY||e.key===null)refresh()});
 // 開いたまま日付が変わっても、戻ってきたときに請求日を計算し直す
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 refresh();
